@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz: Vicios del Lenguaje</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0c0a;
+    --surface: #161410;
+    --card: #1c1a16;
+    --border: #2e2b24;
+    --accent: #c8a96e;
+    --accent2: #e8c98a;
+    --text: #e8e2d6;
+    --muted: #7a7264;
+    --correct: #5a8a5a;
+    --wrong: #8a4a4a;
+    --correct-bg: #1a2e1a;
+    --wrong-bg: #2e1a1a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 18px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(200,169,110,0.08) 0%, transparent 60%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='%230d0c0a'/%3E%3Ccircle cx='1' cy='1' r='0.4' fill='%23ffffff08'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    margin-bottom: 64px;
+    padding-bottom: 48px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+
+  .header::after {
+    content: '✦';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg);
+    padding: 0 12px;
+    color: var(--accent);
+    font-size: 14px;
+  }
+
+  .label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 6vw, 58px);
+    font-weight: 900;
+    line-height: 1.05;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 16px;
+    color: var(--muted);
+    font-style: italic;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    background: var(--border);
+    height: 3px;
+    border-radius: 2px;
+    margin-bottom: 48px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.5s ease;
+    border-radius: 2px;
+  }
+
+  .progress-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  /* SECTION HEADER */
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    margin-top: 56px;
+  }
+
+  .section-title:first-of-type { margin-top: 0; }
+
+  .section-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    background: rgba(200,169,110,0.12);
+    border: 1px solid rgba(200,169,110,0.3);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .section-desc {
+    font-size: 14px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 28px;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 32px;
+    margin-bottom: 20px;
+    transition: border-color 0.3s;
+    position: relative;
+  }
+
+  .question-card::before {
+    content: attr(data-num);
+    position: absolute;
+    top: 14px;
+    right: 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    opacity: 0.6;
+  }
+
+  .question-card.answered-correct {
+    border-color: var(--correct);
+    background: #16201a;
+  }
+
+  .question-card.answered-wrong {
+    border-color: var(--wrong);
+    background: #201618;
+  }
+
+  .question-text {
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 24px;
+    line-height: 1.5;
+  }
+
+  .question-text em {
+    font-style: italic;
+    color: var(--accent2);
+    font-weight: 400;
+  }
+
+  .question-text strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* OPTIONS */
+  .options {
+    display: grid;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 14px 20px;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    line-height: 1.4;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: rgba(200,169,110,0.07);
+    border-color: rgba(200,169,110,0.35);
+    color: var(--accent2);
+  }
+
+  .option-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    opacity: 0.7;
+    padding-top: 2px;
+    flex-shrink: 0;
+    letter-spacing: 0.05em;
+  }
+
+  .option-btn.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: #a0d4a0;
+  }
+
+  .option-btn.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: #d4a0a0;
+  }
+
+  .option-btn.reveal-correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: #a0d4a0;
+    opacity: 0.65;
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 16px;
+    padding: 14px 18px;
+    border-radius: 3px;
+    font-size: 15px;
+    display: none;
+    line-height: 1.5;
+  }
+
+  .feedback.show { display: block; }
+
+  .feedback.correct-fb {
+    background: rgba(90,138,90,0.15);
+    border-left: 3px solid var(--correct);
+    color: #b4d4b4;
+  }
+
+  .feedback.wrong-fb {
+    background: rgba(138,74,74,0.15);
+    border-left: 3px solid var(--wrong);
+    color: #d4b4b4;
+  }
+
+  .feedback .fb-icon {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+    display: block;
+    opacity: 0.8;
+  }
+
+  /* SCORE PANEL */
+  .score-panel {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    padding: 48px 40px;
+    text-align: center;
+    margin-top: 56px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(200,169,110,0.08), transparent 70%);
+  }
+
+  .score-panel.show { display: block; }
+
+  .score-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    font-weight: 400;
+  }
+
+  .score-number {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(60px, 12vw, 90px);
+    font-weight: 900;
+    color: var(--accent2);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .score-denom {
+    font-size: 20px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .score-message {
+    font-size: 20px;
+    font-style: italic;
+    color: var(--text);
+    max-width: 400px;
+    margin: 0 auto 32px;
+    line-height: 1.5;
+  }
+
+  .score-breakdown {
+    display: flex;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 0 auto 32px;
+    max-width: 500px;
+  }
+
+  .breakdown-item {
+    flex: 1;
+    padding: 16px 12px;
+    border-right: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .breakdown-item:last-child { border-right: none; }
+
+  .breakdown-count {
+    font-size: 24px;
+    font-weight: 500;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .breakdown-count.c { color: #7dc47d; }
+  .breakdown-count.w { color: #c47d7d; }
+  .breakdown-count.p { color: var(--accent); }
+
+  .breakdown-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .restart-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 14px 32px;
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  /* CATEGORY STATS */
+  .cat-stats {
+    margin-top: 32px;
+    text-align: left;
+    border-top: 1px solid var(--border);
+    padding-top: 28px;
+  }
+
+  .cat-stat-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .cat-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .cat-name {
+    width: 160px;
+    flex-shrink: 0;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .cat-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .cat-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--correct), #7dc47d);
+    transition: width 1s ease;
+  }
+
+  .cat-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    width: 40px;
+    text-align: right;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .question-card { animation: fadeIn 0.4s ease both; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <span class="label">Gramática · Español</span>
+    <h1>Vicios del <em>Lenguaje</em></h1>
+    <p class="subtitle">Identifica y corrige las formas incorrectas de construcción y vocabulario en cada oración.</p>
+  </header>
+
+  <div id="quizArea">
+    <div class="progress-text" id="progressText">0 / 0 respondidas</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+    <div id="questionsContainer"></div>
+  </div>
+
+  <div class="score-panel" id="scorePanel">
+    <div class="score-title">Resultado Final</div>
+    <div class="score-number" id="scoreNum">0</div>
+    <div class="score-denom" id="scoreDenom">de 0 correctas</div>
+    <div class="score-message" id="scoreMsg"></div>
+    <div class="score-breakdown">
+      <div class="breakdown-item">
+        <span class="breakdown-count c" id="bCorrect">0</span>
+        <span class="breakdown-label">Correctas</span>
+      </div>
+      <div class="breakdown-item">
+        <span class="breakdown-count w" id="bWrong">0</span>
+        <span class="breakdown-label">Incorrectas</span>
+      </div>
+      <div class="breakdown-item">
+        <span class="breakdown-count p" id="bPct">0%</span>
+        <span class="breakdown-label">Porcentaje</span>
+      </div>
+    </div>
+    <button class="restart-btn" onclick="restart()">↺ Intentar de nuevo</button>
+    <div class="cat-stats">
+      <div class="cat-stat-title">Desempeño por categoría</div>
+      <div id="catBreakdown"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  // ── GENERALIZACIONES ──
+  { cat: "Generalizaciones", q: '¿Cuál oración contiene una generalización?', opts: ['El agua hierve a 100 °C.', 'La cosa es que no me gustó la obra.', 'El presidente firmó el decreto ayer.', 'Los pingüinos son aves que no vuelan.'], ans: 1, fb: '"La cosa" es una palabra vaga que da sentido impreciso a la oración.' },
+  { cat: "Generalizaciones", q: 'Identifica la generalización: <em>"Eso me pareció algo increíble"</em>.', opts: ['Eso', 'me pareció', 'algo', 'increíble'], ans: 2, fb: '"Algo" es una generalización que le da vaguedad al mensaje; podría sustituirse por "completamente", "verdaderamente", etc.' },
+  { cat: "Generalizaciones", q: '¿Cuál es la versión mejorada de: <em>"Necesito una cosa para cocinar"</em>?', opts: ['Necesito eso para cocinar.', 'Necesito nada para cocinar.', 'Necesito un sartén para cocinar.', 'Necesito todo para cocinar.'], ans: 2, fb: 'Reemplazar "cosa" por el sustantivo preciso ("sartén") elimina la vaguedad.' },
+  { cat: "Generalizaciones", q: '¿Qué palabra genera vaguedad en <em>"Todo salió bien en el proyecto"</em>?', opts: ['salió', 'bien', 'Todo', 'proyecto'], ans: 2, fb: '"Todo" es una generalización que impide saber con exactitud qué aspectos del proyecto salieron bien.' },
+  { cat: "Generalizaciones", q: 'Elige la oración que NO contiene una generalización.', opts: ['Hay algo en su mirada que no entiendo.', 'No sé nada de lo que pasó.', 'El informe financiero reveló pérdidas del 12%.', 'Esas cosas me ponen nervioso.'], ans: 2, fb: 'La tercera opción es precisa y específica; las demás emplean palabras vagas como "algo", "nada" y "cosas".' },
+  { cat: "Generalizaciones", q: '¿Cuál oración usa "nada" como generalización inapropiada?', opts: ['No tengo nada en el refrigerador, literalmente.', 'La clase no aportó nada nuevo al tema.', 'Nada puede detener el paso del tiempo.', 'No encontré nada cuando busqué las llaves.'], ans: 1, fb: 'En la segunda opción, "nada" impide conocer qué aspectos específicos faltaron; sería mejor decir "ningún contenido relevante".' },
+  { cat: "Generalizaciones", q: 'La oración <em>"El evento tuvo cosas interesantes"</em> se mejoraría con:', opts: ['El evento tuvo algo interesante.', 'El evento tuvo ponencias y exposiciones interesantes.', 'El evento tuvo todo interesante.', 'El evento tuvo nada interesante.'], ans: 1, fb: 'Especificar "ponencias y exposiciones" elimina la generalización de "cosas".' },
+
+  // ── BARBARISMOS ──
+  { cat: "Barbarismos", q: '¿Cuál de estas palabras es un barbarismo por extranjerismo?', opts: ['computadora', 'pantalón', 'güisqui (whisky dicho como queda escrito)', 'silla'], ans: 2, fb: '"Güisqui" o escribirlo como "whisky" sin adaptación es un barbarismo. La RAE acepta "güisqui" como forma hispanizada.' },
+  { cat: "Barbarismos", q: '¿Cuál es el barbarismo en: <em>"Ayer fuimos al tiatro"</em>?', opts: ['Ayer', 'fuimos', 'al', 'tiatro'], ans: 3, fb: '"Tiatro" es una mala pronunciación de "teatro". Es un barbarismo por alteración fonética.' },
+  { cat: "Barbarismos", q: 'En la oración <em>"Vamos a hacer un brainstorming"</em>, ¿cuál es la alternativa correcta en español?', opts: ['Vamos a hacer un tempesteo.', 'Vamos a hacer una lluvia de ideas.', 'Vamos a hacer un pensamiento.', 'Vamos a hacer una tormenta mental.'], ans: 1, fb: '"Lluvia de ideas" es el término español equivalente a "brainstorming".' },
+  { cat: "Barbarismos", q: '¿Cuál de estas expresiones NO es un barbarismo?', opts: ['Haiga (en lugar de haya)', 'Asín (en lugar de así)', 'Nadie llegó a tiempo.', 'Váyamos (en lugar de vayamos)'], ans: 2, fb: '"Nadie llegó a tiempo" es una oración correcta. Las demás son barbarismos por deformación de palabras.' },
+  { cat: "Barbarismos", q: '¿Qué tipo de barbarismo representa la palabra <em>"mouse"</em> en un texto español?', opts: ['Barbarismo por mal escritura', 'Barbarismo por extranjerismo', 'Barbarismo por mala pronunciación', 'Barbarismo por redundancia'], ans: 1, fb: '"Mouse" es un extranjerismo del inglés; en español se dice "ratón" o "ratón de computadora".' },
+  { cat: "Barbarismos", q: 'La forma correcta de <em>"hubieron muchos asistentes"</em> es:', opts: ['Hubo muchos asistentes.', 'Habían muchos asistentes.', 'Habrán muchos asistentes.', 'Habría muchos asistentes.'], ans: 0, fb: '"Haber" como impersonal va siempre en singular: "hubo muchos asistentes". Usar "hubieron" es un barbarismo.' },
+  { cat: "Barbarismos", q: '¿Cuál es el barbarismo en <em>"Necesito imprimir este paper"</em>?', opts: ['Necesito', 'imprimir', 'este', 'paper'], ans: 3, fb: '"Paper" es un anglicismo innecesario; en español se dice "artículo", "ensayo" o "trabajo académico".' },
+  { cat: "Barbarismos", q: '<em>"Se los dije a ustedes"</em> puede ser un barbarismo en algunas variedades del español porque:', opts: ['Usa "les" en lugar de "les".', 'Usa "los" cuando el complemento indirecto debería ser "les".', 'Omite el sujeto.', 'Tiene un verbo incorrecto.'], ans: 1, fb: 'El "loísmo" (usar "los" para complemento indirecto plural) es un barbarismo gramatical: lo correcto es "Se LES dije".' },
+
+  // ── INCONCORDANCIA ──
+  { cat: "Inconcordancia", q: '¿Dónde está la inconcordancia en <em>"La equipo ganó el campeonato"</em>?', opts: ['La-equipo (artículo femenino con sustantivo masculino)', 'ganó (verbo incorrecto)', 'el campeonato (artículo masculino)', 'No hay inconcordancia'], ans: 0, fb: '"Equipo" es masculino, por lo que el artículo debe ser "el": "El equipo ganó el campeonato".' },
+  { cat: "Inconcordancia", q: 'Identifica la inconcordancia: <em>"Alguno de los alumnos traigan su tarea"</em>.', opts: ['Alguno… traigan (singular-plural)', 'los alumnos (artículo-sustantivo)', 'su tarea (pronombre-sustantivo)', 'No hay inconcordancia'], ans: 0, fb: '"Alguno" es singular, por lo que el verbo debe ser "traiga": "Alguno de los alumnos traiga su tarea".' },
+  { cat: "Inconcordancia", q: '¿Cuál oración tiene inconcordancia de género en el adjetivo?', opts: ['Compró unas flores amarillas.', 'Trajo una camisa azul.', 'Llevaba un falda roja.', 'El cielo estaba nublado.'], ans: 2, fb: '"Falda" es femenino; el artículo debe ser "una": "Llevaba una falda roja".' },
+  { cat: "Inconcordancia", q: 'En <em>"Los estudiante llegaron tarde"</em>, la inconcordancia está en:', opts: ['Los-estudiante (plural-singular)', 'llegaron-tarde (verbo-adverbio)', 'tarde (adverbio)', 'No hay error'], ans: 0, fb: 'El artículo plural "Los" no concuerda con el sustantivo en singular "estudiante". Debe ser "Los estudiantes".' },
+  { cat: "Inconcordancia", q: '¿Cuál es la corrección de <em>"Tiene un pantalón de cuero negras"</em>?', opts: ['Tiene un pantalón de cuero negro.', 'Tiene unos pantalón de cuero negro.', 'Tiene un pantalón de cuera negro.', 'Tiene un pantalona de cuero negro.'], ans: 0, fb: '"Pantalón" es masculino singular, por lo que el adjetivo debe ser "negro" (masculino singular).' },
+  { cat: "Inconcordancia", q: 'Señala la inconcordancia en número: <em>"Habían varios problema por resolver"</em>.', opts: ['Habían-varios (plural-plural, correcto)', 'problema-por (sustantivo-preposición)', 'varios-problema (plural-singular)', 'resolver (infinitivo mal usado)'], ans: 2, fb: '"Varios" (plural) no concuerda con "problema" (singular). Debe ser "Habían varios problemas por resolver".' },
+  { cat: "Inconcordancia", q: '¿En qué oración NO hay inconcordancia?', opts: ['Los mapa están sobre la mesa.', 'Esas chica son muy talentosas.', 'Mis amigos llegaron puntuales.', 'El director y la maestra dijo que sí.'], ans: 2, fb: '"Mis amigos llegaron puntuales" es correcta. Las demás tienen inconsistencias de número o género.' },
+
+  // ── ABUSO DE VERBOS FÁCILES ──
+  { cat: "Abuso de verbos fáciles", q: '¿Qué verbo más preciso reemplaza "hacer" en <em>"Hizo un discurso magistral"</em>?', opts: ['tuvo', 'pronunció', 'puso', 'dijo'], ans: 1, fb: '"Pronunció un discurso" es mucho más preciso que "hizo un discurso".' },
+  { cat: "Abuso de verbos fáciles", q: 'En <em>"Puso una multa al conductor"</em>, el verbo preciso sería:', opts: ['hizo', 'tuvo', 'impuso', 'dijo'], ans: 2, fb: '"Imponer una multa" es el uso correcto y preciso en lugar del verbo fácil "poner".' },
+  { cat: "Abuso de verbos fáciles", q: '¿Cuál oración NO abusa de un verbo fácil?', opts: ['Tengo muchas ganas de verte.', 'Hizo la tarea en una hora.', 'El chef elaboró una salsa de autor.', 'Dijo que llegaba tarde.'], ans: 2, fb: '"Elaboró" es un verbo preciso y específico. Las demás usan "tener", "hacer" y "decir" de manera genérica.' },
+  { cat: "Abuso de verbos fáciles", q: 'La forma precisa de <em>"Tengo hambre"</em> podría ser:', opts: ['Hago hambre.', 'Siento hambre.', 'Pongo hambre.', 'Digo hambre.'], ans: 1, fb: '"Sentir hambre" es más expresivo y preciso que el verbo fácil "tener".' },
+  { cat: "Abuso de verbos fáciles", q: '¿Qué verbo específico puede reemplazar "hacer" en <em>"El niño hizo un berrinche"</em>?', opts: ['tuvo', 'puso', 'dijo', 'fue'], ans: 0, fb: '"El niño tuvo un berrinche" o mejor aún "El niño hizo un berrinche" → "El niño montó/tuvo un berrinche". "Tuvo" es más preciso en este contexto.' },
+  { cat: "Abuso de verbos fáciles", q: '<em>"Ser"</em> se abusa en: "El problema es que no hay tiempo." Una opción más precisa sería:', opts: ['El problema hace que no haya tiempo.', 'El problema radica en la falta de tiempo.', 'El problema tiene la falta de tiempo.', 'El problema dice que no hay tiempo.'], ans: 1, fb: '"El problema radica en…" expresa con más exactitud dónde está la causa del problema.' },
+  { cat: "Abuso de verbos fáciles", q: '¿Cuál verbo preciso sustituye "poner" en <em>"Puso atención en clase"</em>?', opts: ['hizo', 'prestó', 'tuvo', 'dijo'], ans: 1, fb: '"Prestar atención" es la locución verbal correcta y precisa en español.' },
+
+  // ── DEQUEÍSMO ──
+  { cat: "Dequeísmo", q: '¿Cuál de estas oraciones contiene dequeísmo?', opts: ['Espero que llegues pronto.', 'Me informaron de que el evento fue cancelado.', 'Opinó de que el proyecto era viable.', 'Pienso que tienes razón.'], ans: 2, fb: '"Opinar" no rige la preposición "de": lo correcto es "Opinó que el proyecto era viable".' },
+  { cat: "Dequeísmo", q: '<em>"Me alegra de que hayas aprobado"</em> es un ejemplo de dequeísmo porque:', opts: ['El verbo "alegrarse" necesita "de que".', '"Alegrar" como verbo transitivo no necesita "de" antes de "que".', '"Que" está mal usado.', 'Falta el sujeto.'], ans: 1, fb: '"Me alegra que hayas aprobado" es lo correcto. El verbo transitivo "alegrar" no lleva "de".' },
+  { cat: "Dequeísmo", q: '¿Cuál oración es CORRECTA (sin dequeísmo)?', opts: ['Creo de que deberías descansar.', 'Sospecho de que algo está mal.', 'Confío en que todo saldrá bien.', 'Deseo de que vengas pronto.'], ans: 2, fb: '"Confiar en que" es correcto porque el verbo "confiar" sí requiere la preposición "en".' },
+  { cat: "Dequeísmo", q: 'Corrige el dequeísmo: <em>"Considero de que la propuesta es buena"</em>.', opts: ['Considero de que la propuesta sea buena.', 'Considero que la propuesta es buena.', 'Consideré de que la propuesta es buena.', 'Considerando de que la propuesta es buena.'], ans: 1, fb: '"Considerar" no toma la preposición "de"; la forma correcta es "Considero que…".' },
+  { cat: "Dequeísmo", q: '¿En cuál caso SÍ es correcto usar "de que"?', opts: ['Creo de que vendrá.', 'La idea de que todos participen es buena.', 'Espero de que llueva.', 'Insisto de que pares.'], ans: 1, fb: 'Cuando "que" introduce una cláusula que es complemento de un sustantivo ("la idea"), la preposición "de" es necesaria y correcta.' },
+  { cat: "Dequeísmo", q: '<em>"Me di cuenta de que llegaste tarde"</em> es:', opts: ['Dequeísmo, porque sobra "de".', 'Correcto, porque "darse cuenta" exige "de".', 'Inconcordancia.', 'Barbarismo.'], ans: 1, fb: '"Darse cuenta de algo" es la construcción correcta; por tanto "darse cuenta de que…" es perfectamente válido.' },
+
+  // ── PLEONASMO Y REDUNDANCIA ──
+  { cat: "Pleonasmo / Redundancia", q: '¿Cuál de estas frases contiene un pleonasmo?', opts: ['El avión aterrizó en la pista.', 'Subió arriba de la escalera.', 'El gato bebió agua fría.', 'La reunión fue productiva.'], ans: 1, fb: '"Subir" implica ir hacia arriba, por lo que "arriba" es redundante.' },
+  { cat: "Pleonasmo / Redundancia", q: '¿Por qué "miel de abeja" es considerado un pleonasmo?', opts: ['Porque la miel puede ser de otros insectos también.', 'Porque la miel, por definición, solo la producen las abejas, haciendo innecesario "de abeja".', 'Porque "abeja" está mal escrito.', 'En realidad no es un pleonasmo.'], ans: 1, fb: 'La miel por definición proviene de las abejas, así que "de abeja" no añade información nueva.' },
+  { cat: "Pleonasmo / Redundancia", q: 'Identifica el pleonasmo en: <em>"Lo vi con mis propios ojos"</em>.', opts: ['Lo vi', 'con mis', 'propios ojos', 'No hay pleonasmo'], ans: 2, fb: '"Propios ojos" es redundante porque solo se puede ver con los propios ojos (los ajenos no están disponibles). Sin embargo, este pleonasmo se acepta como énfasis retórico en el habla cotidiana.' },
+  { cat: "Pleonasmo / Redundancia", q: '¿Cuál expresión NO es un pleonasmo?', opts: ['Hemorragia de sangre', 'Volar por los aires', 'El médico diagnosticó una enfermedad grave.', 'Tutelar con la tutela'], ans: 2, fb: '"El médico diagnosticó una enfermedad grave" es una oración correcta y no contiene redundancia.' },
+  { cat: "Pleonasmo / Redundancia", q: '¿Por qué "entrar adentro" es un pleonasmo?', opts: ['Porque "adentro" es un barbarismo.', 'Porque "entrar" ya implica movimiento hacia dentro, haciendo "adentro" innecesario.', 'Porque "entrar" se escribe "adentrar".', 'No es un pleonasmo.'], ans: 1, fb: '"Entrar" ya expresa movimiento hacia el interior, por lo que "adentro" es completamente redundante.' },
+  { cat: "Pleonasmo / Redundancia", q: '<em>"Volvió a regresar"</em> es un pleonasmo porque:', opts: ['Volver y regresar significan lo mismo.', '"Regresar" está mal conjugado.', '"Volver" es un barbarismo.', 'El sujeto es ambiguo.'], ans: 0, fb: '"Volver" y "regresar" son sinónimos; usar ambos es redundante. Basta con "volvió" o "regresó".' },
+  { cat: "Pleonasmo / Redundancia", q: '¿Cuál de estas frases contiene redundancia innecesaria?', opts: ['El río desemboca en el mar.', 'Bajó escaleras abajo.', 'La lluvia mojó las calles.', 'El atleta batió el récord mundial.'], ans: 1, fb: '"Bajar" ya implica dirección descendente; "abajo" es redundante.' },
+
+  // ── ANFIBOLOGÍA ──
+  { cat: "Anfibología / Ambigüedad", q: '¿Por qué <em>"La perra de mi mamá me mordió"</em> es anfibológica?', opts: ['No es posible que una perra muerda.', 'Puede entenderse como "el animal de mi mamá me mordió" o como un insulto hacia la madre.', '"Perra" no existe en español.', 'Hay una inconcordancia de género.'], ans: 1, fb: 'La anfibología surge porque "perra de mi mamá" puede referirse al animal o ser una expresión ofensiva.' },
+  { cat: "Anfibología / Ambigüedad", q: 'La oración <em>"Cuando Luis se casó con Ana ya tenía tres hijos"</em> es ambigua porque:', opts: ['El verbo "tener" está mal conjugado.', 'No se sabe si los tres hijos eran de Luis o de Ana.', 'Faltan comas.', 'Hay un barbarismo.'], ans: 1, fb: 'No queda claro a quién pertenecen los tres hijos: el pronombre "ya tenía" puede referirse a Luis o a Ana.' },
+  { cat: "Anfibología / Ambigüedad", q: '¿Cuál oración es anfibológica?', opts: ['El gato persiguió al ratón.', 'Visité al doctor enfermo.', 'Los estudiantes aprobaron el examen.', 'El sol salió temprano.'], ans: 1, fb: '"Visité al doctor enfermo" no aclara si el enfermo es el doctor o quien visita.' },
+  { cat: "Anfibología / Ambigüedad", q: 'Corrige la ambigüedad de: <em>"Pedro le dijo a Juan que él había ganado"</em>.', opts: ['Pedro le dijo que Juan ganó.', 'Pedro le dijo a Juan: "Yo he ganado." / Pedro le dijo a Juan: "Tú has ganado."', 'Pedro y Juan ganaron.', 'No es necesario corregirla.'], ans: 1, fb: 'El pronombre "él" puede referirse a Pedro o a Juan; la única solución clara es usar estilo directo o reformular.' },
+  { cat: "Anfibología / Ambigüedad", q: 'La frase <em>"Se venden casas para familias pequeñas"</em> es ambigua porque:', opts: ['No aclara si las casas son pequeñas o si son para familias pequeñas.', '"Vender" está en voz pasiva incorrecta.', 'Hay una inconcordancia de número.', 'Es un pleonasmo.'], ans: 0, fb: 'Puede interpretarse como casas de tamaño reducido o como casas destinadas a familias de pocos integrantes.' },
+  { cat: "Anfibología / Ambigüedad", q: '¿Qué recurso elimina mejor la ambigüedad en una oración?', opts: ['Usar más generalizaciones.', 'Agregar palabras redundantes.', 'Reestructurar la oración para que cada pronombre tenga un referente claro.', 'Omitir el sujeto.'], ans: 2, fb: 'La anfibología se corrige reestructurando la oración de modo que no exista duda sobre el referente de pronombres y modificadores.' },
+  { cat: "Anfibología / Ambigüedad", q: '¿Cuál de estas oraciones NO es ambigua?', opts: ['Le pregunté a María que si ella vendría.', 'El libro está sobre la mesa del estudio.', 'Vi a tu hermana con el telescopio.', 'Los niños saludaron a los maestros cuando llegaron.'], ans: 1, fb: '"El libro está sobre la mesa del estudio" es perfectamente clara y no admite doble interpretación.' },
+
+  // ── CACOFONÍA ──
+  { cat: "Cacofonía", q: '¿Cuál de estas oraciones presenta cacofonía?', opts: ['La luna llena iluminó el jardín.', 'Como poco coco como.', 'El viento movió las hojas secas.', 'María estudió toda la tarde.'], ans: 1, fb: '"Como poco coco como" repite los sonidos /ko/ y /ko/ de manera cacofónica y difícil de pronunciar.' },
+  { cat: "Cacofonía", q: 'Detecta la cacofonía en: <em>"Lo ven venir con confianza"</em>.', opts: ['Lo ven (repetición de "lo")', 'ven venir (repetición del sonido /ven/)', 'con confianza (repetición del sonido /con/)', 'Tanto b como c son correctas'], ans: 3, fb: 'La oración tiene dos cacofónías: "ven venir" y "con confianza" repiten sílabas sonoras desagradablemente.' },
+  { cat: "Cacofonía", q: '¿Por qué <em>"Tres tristes tigres"</em> es un ejemplo clásico de cacofonía?', opts: ['Porque mezcla animales y números.', 'Porque repite el sonido "tr" varias veces, creando un efecto difícil y monótono.', 'Porque "tristes" no concuerda con "tigres".', 'Es un pleonasmo, no una cacofonía.'], ans: 1, fb: 'La repetición excesiva del sonido consonántico "tr" produce el efecto cacofónico que da fama a este trabalenguas.' },
+  { cat: "Cacofonía", q: '¿Cuál versión corrige la cacofonía de <em>"Ayer fue a ver a su vecino"</em>?', opts: ['Ayer visitó a su vecino.', 'Ayer fue a mirar a su vecino.', 'Ayer fue ver a su vecino.', 'Ayer vio ver a su vecino.'], ans: 0, fb: 'La repetición de "fue a ver" genera cacofonía. "Ayer visitó a su vecino" fluye de manera mucho más natural.' },
+  { cat: "Cacofonía", q: 'La oración <em>"Caro Carlos compra caro carbón"</em> es cacofónica porque:', opts: ['Tiene una inconcordancia.', 'Repite constantemente el sonido "car" y "ca".', 'Usa un extranjerismo.', 'Es redundante.'], ans: 1, fb: 'La repetición del sonido "car/ca" a lo largo de la oración produce un efecto monótono y desagradable.' },
+  { cat: "Cacofonía", q: '¿Cuál NO es una forma de evitar la cacofonía?', opts: ['Usar sinónimos para no repetir palabras similares.', 'Reestructurar la oración.', 'Repetir deliberadamente las mismas sílabas para enfatizar.', 'Cambiar el orden de las palabras.'], ans: 2, fb: 'Repetir sílabas deliberadamente produce más cacofonía, no la evita. Los sinónimos, la reestructuración y el reordenamiento sí la corrigen.' },
+  { cat: "Cacofonía", q: 'En <em>"Aunque a Ana ya la han llamado"</em>, ¿qué produce la cacofonía?', opts: ['La ausencia de sujeto.', 'La repetición del sonido "a" al inicio de varias palabras seguidas.', 'El uso de "ya".', 'El verbo "llamar" en voz pasiva.'], ans: 1, fb: 'La acumulación de palabras que inician con la vocal "a" ("Aunque a Ana ya la han llamado") crea un sonido monótono y arrastrado.' },
+];
+
+// ── STATE ──
+let answered = 0;
+let correct = 0;
+const catScore = {};
+
+function buildQuiz() {
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+  answered = 0; correct = 0;
+
+  // Group by category
+  const cats = {};
+  QUESTIONS.forEach((q, i) => {
+    if (!cats[q.cat]) cats[q.cat] = [];
+    cats[q.cat].push({ ...q, idx: i });
+  });
+
+  // Init catScore
+  Object.keys(cats).forEach(c => { catScore[c] = { c: 0, t: 0 }; });
+
+  const catDescs = {
+    "Generalizaciones": "Uso de palabras vagas e imprecisas que restan claridad al mensaje.",
+    "Barbarismos": "Palabras extranjeras o malformadas que se usan en lugar del término correcto.",
+    "Inconcordancia": "Falta de acuerdo en género, número o persona entre elementos de la oración.",
+    "Abuso de verbos fáciles": "Uso excesivo de verbos genéricos (hacer, tener, poner...) cuando existen verbos más precisos.",
+    "Dequeísmo": "Inserción incorrecta de la preposición \"de\" antes de \"que\".",
+    "Pleonasmo / Redundancia": "Uso de palabras innecesarias que no añaden información nueva.",
+    "Anfibología / Ambigüedad": "Oraciones que admiten más de una interpretación.",
+    "Cacofonía": "Repetición de sonidos que produce un efecto monótono o desagradable."
+  };
+
+  let globalNum = 1;
+  Object.keys(cats).forEach(cat => {
+    const secDiv = document.createElement('div');
+    secDiv.innerHTML = `
+      <div class="section-title">
+        <span class="section-badge">Vicio ${globalNum > 1 ? '' : ''}${Object.keys(cats).indexOf(cat)+1}/${Object.keys(cats).length}</span>
+        <div class="section-line"></div>
+      </div>
+      <div class="section-name">${cat}</div>
+      <div class="section-desc">${catDescs[cat] || ''}</div>
+    `;
+    container.appendChild(secDiv);
+
+    cats[cat].forEach((q) => {
+      const num = globalNum++;
+      const card = document.createElement('div');
+      card.className = 'question-card';
+      card.dataset.num = `#${num}`;
+      card.dataset.idx = q.idx;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      const optsHtml = q.opts.map((o, oi) => `
+        <button class="option-btn" onclick="selectAnswer(${q.idx}, ${oi}, this)">
+          <span class="option-letter">${letters[oi]}.</span>
+          <span>${o}</span>
+        </button>
+      `).join('');
+
+      card.innerHTML = `
+        <p class="question-text">${q.q}</p>
+        <div class="options">${optsHtml}</div>
+        <div class="feedback" id="fb-${q.idx}"></div>
+      `;
+      container.appendChild(card);
+    });
+  });
+
+  updateProgress();
+}
+
+function selectAnswer(idx, chosen, btn) {
+  const q = QUESTIONS[idx];
+  const card = btn.closest('.question-card');
+  const allBtns = card.querySelectorAll('.option-btn');
+
+  // Disable all
+  allBtns.forEach(b => b.disabled = true);
+
+  const isCorrect = chosen === q.ans;
+
+  // Highlight
+  allBtns.forEach((b, i) => {
+    if (i === q.ans) b.classList.add('correct');
+    else if (i === chosen && !isCorrect) b.classList.add('wrong');
+  });
+
+  // Card style
+  card.classList.add(isCorrect ? 'answered-correct' : 'answered-wrong');
+
+  // Feedback
+  const fb = document.getElementById(`fb-${idx}`);
+  fb.className = `feedback ${isCorrect ? 'correct-fb' : 'wrong-fb'} show`;
+  fb.innerHTML = `<span class="fb-icon">${isCorrect ? '✓ CORRECTO' : '✗ INCORRECTO'}</span>${q.fb}`;
+
+  // Score
+  answered++;
+  if (isCorrect) { correct++; catScore[q.cat].c++; }
+  catScore[q.cat].t++;
+
+  updateProgress();
+
+  if (answered === QUESTIONS.length) {
+    setTimeout(showResults, 600);
+  }
+}
+
+function updateProgress() {
+  const total = QUESTIONS.length;
+  document.getElementById('progressText').textContent = `${answered} / ${total} respondidas`;
+  document.getElementById('progressBar').style.width = `${(answered/total)*100}%`;
+}
+
+function showResults() {
+  const panel = document.getElementById('scorePanel');
+  panel.classList.add('show');
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  document.getElementById('scoreNum').textContent = correct;
+  document.getElementById('scoreDenom').textContent = `de ${QUESTIONS.length} correctas`;
+  document.getElementById('bCorrect').textContent = correct;
+  document.getElementById('bWrong').textContent = QUESTIONS.length - correct;
+  const pct = Math.round((correct / QUESTIONS.length) * 100);
+  document.getElementById('bPct').textContent = pct + '%';
+
+  const msgs = [
+    [0, 40, '¡Sigue practicando! Los vicios del lenguaje tienen sus secretos.'],
+    [40, 60, 'Buen intento. Con un poco más de repaso lo dominarás.'],
+    [60, 80, '¡Muy bien! Conoces bastante bien los vicios del lenguaje.'],
+    [80, 95, '¡Excelente! Tienes un dominio sólido de la gramática normativa.'],
+    [95, 101, '¡Perfecto! Eres un maestro de la lengua española.'],
+  ];
+  const m = msgs.find(([lo, hi]) => pct >= lo && pct < hi);
+  document.getElementById('scoreMsg').textContent = m ? m[2] : '';
+
+  // Category breakdown
+  const bd = document.getElementById('catBreakdown');
+  bd.innerHTML = Object.entries(catScore).map(([name, s]) => {
+    const p = s.t > 0 ? Math.round((s.c / s.t) * 100) : 0;
+    return `
+      <div class="cat-row">
+        <span class="cat-name">${name}</span>
+        <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${p}%"></div></div>
+        <span class="cat-pct">${p}%</span>
+      </div>`;
+  }).join('');
+}
+
+function restart() {
+  document.getElementById('scorePanel').classList.remove('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(buildQuiz, 400);
+}
+
+buildQuiz();
+</script>
+</body>
+</html>
